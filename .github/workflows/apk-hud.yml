@@ -1,4 +1,4 @@
-name: apk-hud
+name: apk-hud-panel
 on:
   push:
     branches: [hud]
@@ -1272,6 +1272,55 @@ jobs:
                   }
           ''')
           FORMASI
+      - name: Panel bawah baru
+        run: |
+          python3 <<'PANEL'
+          NEW = r'''
+          // Bottom panel: tyres | speed, gear | fuel, pedals; rev blocks on top.
+          zk = 0.85f;
+          const float rev = std::clamp(s.rpm / std::max(1.0f, s.red_line), 0.0f, 1.0f);
+          const bool shift = rev >= 0.96f && std::fmod(s.run_time * 5, 1.0) < 0.5;
+          {
+              const float y = bottom - 58;
+              const FontSpec little = font("hn_20R", 40, 1), mid = font("hn_20R", 92, 1), big = font("hn_20R", 150, 1);
+              box(196, y, 248, 58, bg);
+              for (int i = 0; i < 24; ++i) {
+                  const bool on = float(i) < rev * 24;
+                  const Col c = !on ? lite : shift || i >= 21 ? red : i >= 17 ? gold : pure;
+                  box(198 + 10.2f * float(i), y - 9, 9, 6, c);
+              }
+              box(296, y + 3, 48, 52, shift ? Col{255, 31, 31, 0.9f} : dark);
+              text(big, 320, y + 45, white, s.gear < 0 ? "R" : s.gear == 0 ? "N" : std::to_string(s.gear), kCentered);
+              text(mid, 264, y + 36, white, fmt("%.0f", std::fabs(s.speed) * (mph ? 2.23694f : 3.6f)), kCentered);
+              text(little, 264, y + 52, grey, mph ? "mph" : "km/h", kCentered);
+              if (s.fuel_on) {
+                  const float level = std::clamp(s.fuel, 0.0f, 1.0f);
+                  text(little, 354, y + 17, grey, "FUEL");
+                  text(little, 418, y + 17, white, fmt("%.0f%%", level * 100), kEndsAtPen);
+                  box(354, y + 23, 64, 7, lite);
+                  box(354, y + 23, 64 * level, 7, level < 0.1f ? red : pure);
+                  const float avg = ir_laps ? ir_used / float(ir_laps) : 0.0f;
+                  text(little, 354, y + 48, white, "LAPS " + (avg > 0 ? fmt("%.1f", s.fuel / avg) : std::string("-")));
+              }
+              box(426, y + 6, 5, 46, lite);
+              box(434, y + 6, 5, 46, lite);
+              const float brake = std::clamp(s.brake, 0.0f, 1.0f), gas = std::clamp(s.throttle, 0.0f, 1.0f);
+              box(426, y + 52 - 46 * brake, 5, 46 * brake, red);
+              box(434, y + 52 - 46 * gas, 5, 46 * gas, green);
+              if (s.tires_on)
+                  for (int w = 0; w < 4; ++w) { // front left, front right, rear left, rear right
+                      const u32 c = s.tire_rgb[w];
+                      box(w % 2 ? 222.0f : 204.0f, y + (w < 2 ? 8.0f : 32.0f), 13, 19, Col{u8(c & 0xFF), u8(c >> 8 & 0xFF), u8(c >> 16 & 0xFF), 1});
+                  }
+          }
+          zk = 1;
+          '''
+          c = 'src/gt4r/app/race_hud.cpp'
+          t = open(c).read()
+          i = t.index('// The bottom cluster (pedals')
+          j = t.index('if (s.refuel && s.refuel_tank > 0)', i)
+          open(c, 'w').write(t[:i] + NEW + t[j:])
+          PANEL
       - name: Cocokkan tipe setir dengan source Matt
         run: |
           python3 <<'SETIR'
@@ -1362,6 +1411,6 @@ jobs:
           grep -qi c22d35303c7e3c94dbb741b0e70fe88eefb32e1c725219f0a8f89a46511a4f2c cert.txt
       - uses: actions/upload-artifact@v4
         with:
-          name: gt4r-hud-apk
+          name: gt4r-hud-panel-apk
           path: android/app/build/outputs/apk/debug/*.apk
 # SELESAI
