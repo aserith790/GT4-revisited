@@ -1248,6 +1248,7 @@ jobs:
                       const std::string kind = sequence_.empty() ? setup_.sequence : sequence_;
                       setup_.formation = (kind == "single_race" || kind == "championship" || kind == "solo_event") && !setup_.qualify && !setup_.online &&
                                          !setup_.start_given && !setup_.demo_run && !setup_.world_record && !demo_ && !saved_replay_ && setup_.skip == 0 && setup_.cars > 1 && setup_.laps > 0;
+                      setup_.formation = false; // lap formasi dimatikan
                       if (setup_.formation) {
                           setup_.start = race::StartType::Rolling, setup_.start_speed = 80 / 3.6f;
                           setup_.start_back = 100000, setup_.start_spacing = 16, setup_.start_kind = 0;
