@@ -2025,7 +2025,7 @@ jobs:
           d = 'src/gt4r/app/'
           one(d + 'app.h', '#include "base/config.h"\n',
               '#include "base/config.h"\n'
-              'inline bool g_engineer_voice = true, g_spotter_voice = true; // the HUD\'s spoken messages (Settings > Audio)\n')
+              '#ifndef HUD_VOICE_FLAGS\n#define HUD_VOICE_FLAGS\ninline bool g_engineer_voice = true, g_spotter_voice = true; // the HUD\'s spoken messages (Settings > Audio)\n#endif\n')
           one(d + 'app_settings.cpp', 'sound_settings_.music = level_of(config_, "music_volume", sound_settings_.music);',
               'sound_settings_.music = level_of(config_, "music_volume", sound_settings_.music);\n'
               '    g_engineer_voice = config_.get("audio", "engineer_voice").value_or("on") != "off";\n'
@@ -2043,6 +2043,7 @@ jobs:
               '        });\n'
               '        rows_.choice("Rear audio",')
           one(d + 'screen_race.cpp', 'void spotter_say(const char* words) {\n',
+              '#ifndef HUD_VOICE_FLAGS\n#define HUD_VOICE_FLAGS\ninline bool g_engineer_voice = true, g_spotter_voice = true; // the HUD\'s spoken messages (Settings > Audio)\n#endif\n'
               'void spotter_say(const char* words) {\n'
               '    const std::string said_words = words[0] == \'+\' ? words + 1 : words;\n'
               '    const bool beside = said_words == "Three wide" || said_words == "Car left" || said_words == "Car right" || said_words == "Clear";\n'
